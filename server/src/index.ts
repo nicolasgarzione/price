@@ -16,6 +16,11 @@ function realDay(day: unknown) {
   return { day: day as string, start }
 }
 
+/** Browsers Nicolas has blocked by hand. They are known by the ID that Name It, on the same site, keeps in the browser. To undo, delete the row. */
+async function allowed(body: any, env: Env) {
+  if (typeof body?.nameit === 'string' && await env.DB.prepare('SELECT 1 FROM blocked WHERE id = ?').bind(await hash(body.nameit)).first()) throw new Refuse(403, 'This browser can’t use the leaderboard.')
+}
+
 async function join(body: any, env: Env) {
   const checked = checkName(body?.name)
   if ('error' in checked) throw new Refuse(400, checked.error)
@@ -69,6 +74,7 @@ export default {
       if (text.length > 5000) throw new Refuse(413, 'Too big.')
       let body: unknown
       try { body = JSON.parse(text) } catch { throw new Refuse(400, 'Bad request.') }
+      await allowed(body, env)
       return Response.json(await (path === '/api/join' ? join(body, env) : submit(body, env)), { headers })
     } catch (e) {
       if (e instanceof Refuse) return Response.json({ error: e.message }, { status: e.status, headers })

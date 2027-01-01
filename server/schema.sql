@@ -4,3 +4,5 @@ CREATE TABLE IF NOT EXISTS players (key TEXT PRIMARY KEY, name TEXT NOT NULL, to
 CREATE TABLE IF NOT EXISTS runs (key TEXT NOT NULL, puzzle TEXT NOT NULL, day TEXT NOT NULL, total INTEGER NOT NULL,
   guesses TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY (key, puzzle));
 CREATE INDEX IF NOT EXISTS by_day ON runs (day, puzzle, total DESC, created);
+-- Browsers blocked from the leaderboard by hand.
+CREATE TABLE IF NOT EXISTS blocked (id TEXT PRIMARY KEY, created INTEGER NOT NULL);

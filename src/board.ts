@@ -14,9 +14,11 @@ let sending = false, trouble = ''
 /** The date on this phone. */
 export const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 
+/** This browser's Name It ID, if it has one. The scoreboard uses it only to refuse blocked browsers. */
+const nameit = (): string | undefined => { try { return JSON.parse(localStorage.getItem('nameit2:token') ?? 'null') ?? undefined } catch { return undefined } }
 class Refused extends Error { constructor(m: string, public status: number) { super(m) } }
 export async function call(path: string, body?: unknown) {
-  const r = await fetch(API + '/api/' + path, { ...(body ? { method: 'POST', body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(10000) })
+  const r = await fetch(API + '/api/' + path, { ...(body ? { method: 'POST', body: JSON.stringify({ ...body, nameit: nameit() }) } : {}), signal: AbortSignal.timeout(10000) })
   const data = await r.json()
   if (!r.ok) throw new Refused(data.error ?? 'The scoreboard had a problem.', r.status)
   return data
