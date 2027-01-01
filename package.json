@@ -1,0 +1,22 @@
+{
+  "name": "price-game",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host --port 5200",
+    "build": "tsc --noEmit && vite build",
+    "build:live": "tsc --noEmit && VITE_API=https://price-game-scores.nicg1808.workers.dev vite build --outDir dist-live",
+    "phone": "npm run build && vite preview --host --port 5200 --strictPort",
+    "review": "node review/server.mjs",
+    "check:items": "node review/check.mjs",
+    "test": "node --test test/*.test.ts"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  },
+  "dependencies": {
+    "obscenity": "^0.4.6"
+  }
+}

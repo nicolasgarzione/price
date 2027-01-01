@@ -1,0 +1,7 @@
+{
+  "name": "price-game-scores",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "d1_databases": [{ "binding": "DB", "database_name": "price-game-scores", "database_id": "fe9f5b6c-224a-4d7f-8716-996813cc94b5" }],
+  "ratelimits": [{ "name": "LIMIT", "namespace_id": "1003", "simple": { "limit": 60, "period": 60 } }]
+}

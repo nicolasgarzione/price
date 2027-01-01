@@ -1,0 +1,8 @@
+node_modules/
+dist/
+dist-live/
+.DS_Store
+.wrangler/
+*.log
+# The ranked item bank must never be committed anywhere public.
+bank/

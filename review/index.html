@@ -1,0 +1,41 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Price review</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--ink:#111;--soft:#5c5c5c;--key:#f0f0ee;--tall:"HelveticaNeue-CondensedBlack","Avenir Next Condensed","Arial Narrow",Impact,sans-serif}
+@media(prefers-color-scheme:dark){:root{--bg:#111;--ink:#f5f5f0;--soft:#aaa;--key:#262626}}
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:17px/1.35 "Helvetica Neue",system-ui,sans-serif;max-width:480px;min-height:100dvh;margin:auto;padding:max(12px,env(safe-area-inset-top)) 16px max(12px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
+button,input,textarea{font:inherit;color:inherit}button{border:0;border-radius:10px;min-height:54px;font-weight:700;background:var(--key);cursor:pointer;touch-action:manipulation}
+#top{display:flex;justify-content:space-between;font-size:14px;color:var(--soft)}h1{font:400 34px/1.05 var(--tall);text-wrap:balance}#context{color:var(--soft);margin-top:6px}
+#show{background:var(--ink);color:var(--bg)}#answer{background:#ffd400;color:#111;border-radius:14px;padding:16px;text-align:center}
+#price{font:400 clamp(30px,12vw,56px)/1 var(--tall);margin-bottom:8px;overflow-wrap:anywhere}#reveal{font-size:19px;font-weight:500}#answer a{color:#4a3f00;font-size:14px;display:inline-block;padding:10px}
+#note{font-size:14px;color:var(--soft)}#go{margin-top:auto;display:grid;grid-template-columns:1fr 1fr;gap:8px}#keep{background:#14713a;color:#fff}#reject{background:#b3230f;color:#fff}
+form{display:grid;gap:8px}label{font-size:14px;color:var(--soft)}input,textarea{width:100%;font-size:17px;padding:10px;border:2px solid var(--soft);border-radius:10px;background:var(--bg)}#error{color:#c4210f;font-weight:700}
+</style>
+<p id="top"><span id="left"></span><span id="days"></span></p>
+<main id="card"><h1></h1><p id="context"></p></main>
+<button id="show">Show the price</button>
+<div id="answer" hidden><p id="price"></p><p id="reveal"></p><a id="source" target="_blank" rel="noopener"></a></div>
+<p id="note" hidden></p><p id="error" role="alert"></p>
+<form id="form" hidden><label>Name<textarea name="name" rows="2"></textarea></label><label>Date line<input name="context"></label><label>Price in dollars<input name="price" inputmode="decimal"></label><label>Reveal line<textarea name="reveal" rows="2"></textarea></label><button>Save edit</button></form>
+<div id="go" hidden><button id="reject">Reject</button><button id="keep">Keep</button><button id="edit">Edit</button><button id="undo">Undo last</button></div>
+<script>
+const $=i=>document.getElementById(i);let items=[],now=null,last=null,days=0
+const money=n=>'$'+n.toLocaleString('en-US',{minimumFractionDigits:Number.isInteger(n)?0:2,maximumFractionDigits:4})
+// Mix the kinds, so it plays like the game instead of seventeen stamps in a row.
+const mix=a=>{const by={};a.forEach(i=>(by[i.slot]??=[]).push(i));const g=Object.values(by),out=[];for(let k=0;out.length<a.length;k++)g.forEach(x=>x[k]&&out.push(x[k]));return out}
+function draw(open=false){const todo=items.filter(i=>i.status==='candidate');if(!now)now=todo[0]
+ $('left').textContent=todo.length+' to go';$('days').textContent=days+(days===1?' full day kept':' full days kept');$('error').textContent='';$('form').hidden=true
+ for(const i of['show','answer','note','go'])$(i).hidden=true
+ if(!now){document.querySelector('h1').textContent='All reviewed.';$('context').textContent='Tell Claude to schedule the days.';$('go').hidden=!last;for(const b of['keep','reject','edit'])$(b).hidden=true;return}
+ for(const b of['keep','reject','edit'])$(b).hidden=false
+ document.querySelector('h1').textContent=now.name;$('context').textContent=now.context;$('price').textContent=money(now.price);$('reveal').textContent=now.reveal
+ $('source').href=now.sources[0].url;$('source').textContent='Source: '+now.sources[0].name;$('note').textContent=[now.source_check&&'Source check: '+now.source_check+'.',now.notes].filter(Boolean).join(' ')
+ $('show').hidden=open;$('answer').hidden=$('note').hidden=$('go').hidden=!open;$('undo').disabled=!last;scrollTo(0,0)}
+async function save(c){try{const r=await fetch('/save',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(c)}),d=await r.json();if(!r.ok){$('error').textContent=d.error;return}days=d.days;Object.assign(items.find(i=>i.id===c.id),d.item);return true}catch{$('error').textContent='Can’t reach the Mac. Nothing was saved.'}}
+const decide=status=>async()=>{const id=now.id;if(await save({id,status})){last=id;now=null;draw()}}
+$('show').onclick=()=>draw(true);$('keep').onclick=decide('approved');$('reject').onclick=decide('rejected')
+$('undo').onclick=async()=>{if(last&&await save({id:last,status:'candidate'})){now=items.find(i=>i.id===last);last=null;draw(true)}}
+$('edit').onclick=()=>{const f=$('form');for(const k of['name','context','price','reveal'])f.elements[k].value=now[k];f.hidden=false;f.scrollIntoView()}
+$('form').onsubmit=async e=>{e.preventDefault();const f=e.target.elements,c={id:now.id};for(const k of['name','context','price','reveal'])c[k]=f[k].value;c.price=c.price.replace(/[$,\s]/g,'');if(await save(c))draw(true)}
+fetch('/items').then(r=>r.json()).then(d=>{items=mix(d.items);days=d.days;draw()})
+</script></html>
